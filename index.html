@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cofre — Jogo de Adivinhação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14181d;
+    --panel:#1e242b;
+    --panel-2:#262e37;
+    --brass:#c9a24b;
+    --brass-dim:#8a7133;
+    --brass-bright:#e3c073;
+    --ink:#ece4d3;
+    --ink-dim:#8d97a3;
+    --ok:#6fa287;
+    --bad:#b3543a;
+    --mono:'Space Mono', monospace;
+    --sans:'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 50% -10%, #2a323b 0%, var(--bg) 55%);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .card{
+    width:100%;
+    max-width:420px;
+    background:linear-gradient(180deg, var(--panel) 0%, #191f25 100%);
+    border:1px solid #303941;
+    border-radius:18px;
+    padding:28px 24px 24px;
+    box-shadow:0 20px 50px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:-40%; left:-20%;
+    width:140%; height:140%;
+    background:repeating-linear-gradient(115deg, rgba(201,162,75,0.02) 0px, rgba(201,162,75,0.02) 1px, transparent 1px, transparent 26px);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.28em;
+    color:var(--brass-dim);
+    text-transform:uppercase;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:var(--mono);
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:0.03em;
+    margin:0 0 18px;
+    color:var(--brass-bright);
+  }
+  p.lead{
+    color:var(--ink-dim);
+    font-size:14.5px;
+    line-height:1.55;
+    margin:0 0 20px;
+  }
+  label{
+    display:block;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin-bottom:8px;
+  }
+  input[type=number]{
+    width:100%;
+    background:#10141a;
+    border:1px solid #37414b;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:20px;
+    padding:12px 14px;
+    border-radius:10px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  input[type=number]:focus{
+    border-color:var(--brass);
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{margin-left:8px;}
+  .row{display:flex; gap:10px; margin-top:14px;}
+  button{
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:14.5px;
+    border:none;
+    border-radius:10px;
+    padding:12px 16px;
+    cursor:pointer;
+    transition:transform .1s ease, filter .15s ease;
+  }
+  button:active{transform:scale(0.97);}
+  .btn-primary{
+    flex:1;
+    background:linear-gradient(180deg, var(--brass-bright), var(--brass));
+    color:#1a1305;
+  }
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{opacity:0.4; cursor:not-allowed;}
+  .btn-ghost{
+    background:transparent;
+    border:1px solid #3a434d;
+    color:var(--ink-dim);
+  }
+  .btn-ghost:hover{border-color:var(--brass-dim); color:var(--ink);}
+  .error{
+    color:var(--bad);
+    font-size:12.5px;
+    margin-top:8px;
+    min-height:16px;
+    font-family:var(--mono);
+  }
+
+  /* --- dial --- */
+  .dial-wrap{
+    display:flex;
+    justify-content:center;
+    margin:6px 0 18px;
+  }
+  .dial{ width:172px; height:172px; }
+  .needle{
+    transform-origin:86px 86px;
+    transition: transform .5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .status-text{
+    text-align:center;
+    font-family:var(--mono);
+    font-size:15px;
+    letter-spacing:0.04em;
+    min-height:22px;
+    margin-bottom:14px;
+  }
+  .status-up{color:var(--ok);}
+  .status-down{color:var(--bad);}
+  .status-neutral{color:var(--ink-dim);}
+
+  /* --- tumblers / attempts --- */
+  .tumblers{
+    display:flex;
+    gap:6px;
+    justify-content:center;
+    margin-bottom:18px;
+  }
+  .tumbler{
+    width:34px; height:10px;
+    border-radius:3px;
+    background:#252c33;
+    border:1px solid #37414b;
+  }
+  .tumbler.used{
+    background:var(--brass-dim);
+    border-color:var(--brass);
+  }
+  .tumbler.used.miss-up{background:var(--ok); border-color:var(--ok);}
+  .tumbler.used.miss-down{background:var(--bad); border-color:var(--bad);}
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:2px 0 18px;
+    min-height:26px;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:4px 9px;
+    border-radius:20px;
+    background:#252c33;
+    border:1px solid #37414b;
+    color:var(--ink-dim);
+  }
+  .chip.up{color:var(--ok); border-color:#3a5347;}
+  .chip.down{color:var(--bad); border-color:#5a382f;}
+
+  .score{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--ink-dim);
+    border-top:1px solid #2b333b;
+    padding-top:14px;
+    margin-top:4px;
+  }
+  .score b{color:var(--brass-bright); font-size:15px;}
+  .hidden{display:none !important;}
+
+  .result-banner{
+    text-align:center;
+    padding:16px 12px;
+    border-radius:12px;
+    margin-bottom:16px;
+    font-family:var(--mono);
+  }
+  .result-banner.win{background:rgba(111,162,135,0.12); border:1px solid #3a5347;}
+  .result-banner.lose{background:rgba(179,84,58,0.12); border:1px solid #5a382f;}
+  .result-title{font-size:18px; font-weight:700; margin-bottom:4px;}
+  .result-banner.win .result-title{color:var(--ok);}
+  .result-banner.lose .result-title{color:var(--bad);}
+  .result-sub{font-size:12.5px; color:var(--ink-dim);}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <p class="eyebrow" id="eyebrow">Cofre nº 1</p>
+  <h1 id="title">Abrir o Cofre</h1>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen">
+    <p class="lead">Define o valor máximo. Vou pensar num número entre 0 e esse valor — tens até <b>7 tentativas</b> para o descobrir. Não podes repetir números dentro do mesmo jogo.</p>
+    <label for="maxInput">Valor máximo (X)</label>
+    <input type="number" id="maxInput" min="1" placeholder="ex: 100" />
+    <div class="error" id="setupError"></div>
+    <div class="row">
+      <button class="btn-primary" id="startBtn">Começar jogo</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="hidden">
+    <p class="lead" id="rangeText"></p>
+
+    <div class="dial-wrap">
+      <svg class="dial" viewBox="0 0 172 172">
+        <circle cx="86" cy="86" r="78" fill="#10141a" stroke="#37414b" stroke-width="2"/>
+        <circle cx="86" cy="86" r="78" fill="none" stroke="#2b333b" stroke-width="1" stroke-dasharray="2 6"/>
+        <text x="86" y="30" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#8d97a3" letter-spacing="2">MAIOR</text>
+        <text x="86" y="150" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#8d97a3" letter-spacing="2">MENOR</text>
+        <g class="needle" id="needle">
+          <line x1="86" y1="86" x2="86" y2="34" stroke="#c9a24b" stroke-width="4" stroke-linecap="round"/>
+          <line x1="86" y1="86" x2="86" y2="118" stroke="#5a4a22" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <circle cx="86" cy="86" r="8" fill="#e3c073" stroke="#8a7133" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="status-text status-neutral" id="statusText">Introduz o teu primeiro palpite.</div>
+
+    <div class="tumblers" id="tumblers"></div>
+
+    <label for="guessInput">O teu palpite</label>
+    <input type="number" id="guessInput" />
+    <div class="error" id="guessError"></div>
+    <div class="row">
+      <button class="btn-primary" id="guessBtn">Tentar</button>
+      <button class="btn-ghost" id="restartBtnGame">Reiniciar</button>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="score">
+      <span>Placar geral</span>
+      <span><b id="scorePlayer">0</b> jogador &nbsp;·&nbsp; <b id="scoreComputer">0</b> cofre</span>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen" class="hidden">
+    <div class="result-banner" id="resultBanner">
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-sub" id="resultSub"></div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" id="restartBtnResult">Reiniciar</button>
+    </div>
+    <div class="score" style="margin-top:16px;">
+      <span>Placar geral</span>
+      <span><b id="scorePlayer2">0</b> jogador &nbsp;·&nbsp; <b id="scoreComputer2">0</b> cofre</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const MAX_ATTEMPTS = 7;
+
+  let state = {
+    maxX: null,
+    secret: null,
+    attempts: [], // {n, dir: 'up'|'down'}
+    used: new Set(),
+    gameNumber: 1,
+    over: false,
+  };
+
+  let score = { player: 0, computer: 0 };
+
+  const el = id => document.getElementById(id);
+
+  async function loadScore(){
+    try{
+      const res = await window.storage.get('cofre-score', false);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        score.player = parsed.player || 0;
+        score.computer = parsed.computer || 0;
+      }
+    }catch(e){ /* no saved score yet */ }
+    renderScore();
+  }
+
+  async function saveScore(){
+    try{
+      await window.storage.set('cofre-score', JSON.stringify(score), false);
+    }catch(e){ console.error('Falha ao guardar placar', e); }
+  }
+
+  function renderScore(){
+    el('scorePlayer').textContent = score.player;
+    el('scoreComputer').textContent = score.computer;
+    el('scorePlayer2').textContent = score.player;
+    el('scoreComputer2').textContent = score.computer;
+  }
+
+  function showScreen(name){
+    el('setup-screen').classList.toggle('hidden', name !== 'setup');
+    el('game-screen').classList.toggle('hidden', name !== 'game');
+    el('result-screen').classList.toggle('hidden', name !== 'result');
+  }
+
+  function startGame(x){
+    state.maxX = x;
+    state.secret = Math.floor(Math.random() * (x + 1));
+    state.attempts = [];
+    state.used = new Set();
+    state.over = false;
+
+    el('eyebrow').textContent = 'Cofre nº ' + state.gameNumber;
+    el('title').textContent = 'Cofre Trancado';
+    el('rangeText').textContent = 'Número secreto entre 0 e ' + x + '. Tens ' + MAX_ATTEMPTS + ' tentativas.';
+    el('statusText').textContent = 'Introduz o teu primeiro palpite.';
+    el('statusText').className = 'status-text status-neutral';
+    el('needle').style.transform = 'rotate(0deg)';
+    el('guessInput').value = '';
+    el('guessInput').max = x;
+    el('guessInput').min = 0;
+    el('guessError').textContent = '';
+    renderTumblers();
+    renderChips();
+    showScreen('game');
+    el('guessInput').focus();
+  }
+
+  function renderTumblers(){
+    const wrap = el('tumblers');
+    wrap.innerHTML = '';
+    for(let i=0;i<MAX_ATTEMPTS;i++){
+      const div = document.createElement('div');
+      const a = state.attempts[i];
+      let cls = 'tumbler';
+      if(a){
+        cls += ' used';
+        if(a.dir === 'up') cls += ' miss-up';
+        if(a.dir === 'down') cls += ' miss-down';
+      }
+      div.className = cls;
+      wrap.appendChild(div);
+    }
+  }
+
+  function renderChips(){
+    const wrap = el('chips');
+    wrap.innerHTML = '';
+    state.attempts.forEach(a=>{
+      const span = document.createElement('span');
+      span.className = 'chip ' + (a.dir === 'up' ? 'up' : a.dir === 'down' ? 'down' : '');
+      span.textContent = a.n + (a.dir === 'up' ? ' ↑' : a.dir === 'down' ? ' ↓' : ' ✓');
+      wrap.appendChild(span);
+    });
+  }
+
+  function submitGuess(){
+    if(state.over) return;
+    const raw = el('guessInput').value;
+    el('guessError').textContent = '';
+
+    if(raw === ''){ el('guessError').textContent = 'Escreve um número.'; return; }
+    const n = Number(raw);
+    if(!Number.isInteger(n) || n < 0 || n > state.maxX){
+      el('guessError').textContent = 'Tem de ser um número inteiro entre 0 e ' + state.maxX + '.';
+      return;
+    }
+    if(state.used.has(n)){
+      el('guessError').textContent = 'Já tentaste ' + n + ' neste jogo. Escolhe outro.';
+      return;
+    }
+
+    state.used.add(n);
+
+    if(n === state.secret){
+      state.attempts.push({n, dir:'hit'});
+      finishGame(true);
+      return;
+    }
+
+    const dir = n < state.secret ? 'up' : 'down'; // secret is above (up) or below (down) the guess
+    state.attempts.push({n, dir});
+
+    el('needle').style.transform = dir === 'up' ? 'rotate(-38deg)' : 'rotate(38deg)';
+    el('statusText').textContent = dir === 'up' ? 'O número secreto é MAIOR que ' + n : 'O número secreto é MENOR que ' + n;
+    el('statusText').className = 'status-text ' + (dir === 'up' ? 'status-up' : 'status-down');
+
+    renderTumblers();
+    renderChips();
+    el('guessInput').value = '';
+    el('guessInput').focus();
+
+    if(state.attempts.length >= MAX_ATTEMPTS){
+      finishGame(false);
+    }
+  }
+
+  function finishGame(won){
+    state.over = true;
+    renderTumblers();
+    renderChips();
+
+    if(won){
+      score.player += 1;
+    } else {
+      score.computer += 1;
+    }
+    saveScore();
+    renderScore();
+
+    const banner = el('resultBanner');
+    banner.className = 'result-banner ' + (won ? 'win' : 'lose');
+    el('resultTitle').textContent = won ? 'Cofre aberto! 🔓' : 'Cofre bloqueado 🔒';
+    el('resultSub').textContent = won
+      ? 'Acertaste em ' + state.attempts.length + (state.attempts.length === 1 ? ' tentativa.' : ' tentativas.')
+      : 'O número era ' + state.secret + '.';
+
+    showScreen('result');
+  }
+
+  function resetToSetup(){
+    state.gameNumber += 1;
+    el('maxInput').value = state.maxX || '';
+    el('setupError').textContent = '';
+    el('eyebrow').textContent = 'Cofre nº ' + state.gameNumber;
+    el('title').textContent = 'Abrir o Cofre';
+    showScreen('setup');
+    el('maxInput').focus();
+  }
+
+  el('startBtn').addEventListener('click', ()=>{
+    const raw = el('maxInput').value;
+    const x = Number(raw);
+    if(raw === '' || !Number.isInteger(x) || x < 1){
+      el('setupError').textContent = 'Introduz um número inteiro maior que 0.';
+      return;
+    }
+    startGame(x);
+  });
+
+  el('maxInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') el('startBtn').click(); });
+  el('guessInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') submitGuess(); });
+  el('guessBtn').addEventListener('click', submitGuess);
+  el('restartBtnGame').addEventListener('click', resetToSetup);
+  el('restartBtnResult').addEventListener('click', resetToSetup);
+
+  loadScore();
+})();
+</script>
+
+</body>
+</html>
